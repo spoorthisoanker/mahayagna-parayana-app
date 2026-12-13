@@ -15,7 +15,7 @@
   // (they were frozen pre-fill hints, see saveSettings), and pause/slow-down
   // values still at their OLD defaults are upgraded to the new defaults —
   // genuinely customized values are kept.
-  var SETTINGS_REV = 4;
+  var SETTINGS_REV = 5;
 
   var CHANT_DEFAULTS = {
     colophonBpmDrop: 20,     // internal-bpm slow-down for the closing slide + Sarvadharmān (default 5 BPM). Settings field is in BPM (×4).
@@ -24,7 +24,7 @@
     chapterGapSeconds: 3,    // gap between chapters before the countdown
     verseZoom: 100,          // projector verse-text zoom (%) — #34
     headerPauseBeats: 3,     // pause (mātrās) after each header line — #36.1
-    anustubhBeats: 2,        // anuṣṭubh verse line-end pause (mātrās) — section table
+    anustubhBeats: 2.5,      // anuṣṭubh line-end pause (mātrās) in chapters 1–18 — team 12-13 (was 2; other sections stay at 2, see shared.js)
     tristubhBeats: 3,        // triṣṭubh verse line-end pause (mātrās) — section table
     uvacaBeats: 3,           // "... uvāca -" speaker-label line-end pause (mātrās) — team table 2026-07-15
     mahatmyamBeats: 3,       // Gita Mahātmyam verse line-end pause (mātrās) — section table
@@ -83,7 +83,13 @@
           if (typeof parsed.fullscreenText === 'string') merged.fullscreenText = parsed.fullscreenText;
           if (typeof parsed.breakMinutes === 'number') merged.breakMinutes = parsed.breakMinutes;
           var isCurrentRev = parsed.settingsRev === SETTINGS_REV;
+          // Revisions 4 and 5 differ only in the anuṣṭubh pause default, so a
+          // revision-4 store keeps everything else, including its section tempos.
+          var isRev4Plus = isCurrentRev || parsed.settingsRev === 4;
           if (!isCurrentRev) {
+            if (merged.anustubhBeats === 2) merged.anustubhBeats = CHANT_DEFAULTS.anustubhBeats;  // 2 → 2.5, team 12-13
+          }
+          if (!isRev4Plus) {
             // Old-revision store: upgrade values still sitting at the old defaults.
             if (merged.uvacaBeats === 2) merged.uvacaBeats = CHANT_DEFAULTS.uvacaBeats;
             if (merged.headerBpmDrop === 20) merged.headerBpmDrop = CHANT_DEFAULTS.headerBpmDrop;
@@ -91,7 +97,7 @@
             if (merged.countdownSeconds === 5) merged.countdownSeconds = CHANT_DEFAULTS.countdownSeconds;  // 5 → 3, team 07-24
             if (merged.headerWordGapMs === 2) merged.headerWordGapMs = CHANT_DEFAULTS.headerWordGapMs;  // 2 → 0, team 09-02
           }
-          if (isCurrentRev && parsed.sectionBpm && typeof parsed.sectionBpm === 'object') {
+          if (isRev4Plus && parsed.sectionBpm && typeof parsed.sectionBpm === 'object') {
             for (var k in parsed.sectionBpm) {
               if (Object.prototype.hasOwnProperty.call(parsed.sectionBpm, k) && typeof parsed.sectionBpm[k] === 'number') {
                 merged.sectionBpm[k] = parsed.sectionBpm[k];
