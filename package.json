@@ -1,6 +1,6 @@
 {
   "name": "mahayagna-parayana-app",
-  "version": "0.12.24",
+  "version": "0.12.25",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -19,7 +19,8 @@
       "main.js",
       "src/**/*",
       "data/**/*",
-      "img/**/*"
+      "img/**/*",
+      "practice-audio/**/*"
     ],
     "mac": {
       "target": [
@@ -46,7 +47,10 @@
       "createStartMenuShortcut": true,
       "runAfterFinish": true
     },
-    "artifactName": "Mahayagna-Parayana-App-${version}-${arch}.${ext}"
+    "artifactName": "Mahayagna-Parayana-App-${version}-${arch}.${ext}",
+    "asarUnpack": [
+      "practice-audio/**/*"
+    ]
   },
   "devDependencies": {
     "electron": "^35.0.0",

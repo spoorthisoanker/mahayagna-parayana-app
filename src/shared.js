@@ -823,9 +823,98 @@ const renderer = (function() {
   // Per-section line-pause overrides (parayana team's section table): Dhyana ('0') and
   // Invocation Prayers use gentler pauses (anuṣṭubh 1.5 / triṣṭubh 2.5). Every other
   // section uses the global paceConfig defaults (anuṣṭubh 2 / triṣṭubh 3, header 3).
+  // Chapters 1–12 (team 12-09): anuṣṭubh pāda pause follows the average pāda-end
+  // pause of the 2025 parayana recording, measured per chapter (mātrās at the
+  // chapter's default BPM; ≈0.5 s). Triṣṭubh in these chapters and everything in
+  // chapters 13–18 keep the global values. An override may set only one meter;
+  // the other falls back to paceConfig. `slokasOnly` limits an override to the
+  // chapter's numbered ślokas (not the colophon or the closing sarvadharmān verse).
   const SECTION_PAUSE_OVERRIDES = {
     '0':                { anustubhBeats: 1.5, tristubhBeats: 2.5 },
-    invocation_prayers: { anustubhBeats: 1.5, tristubhBeats: 2.5 }
+    invocation_prayers: { anustubhBeats: 1.5, tristubhBeats: 2.5 },
+    '1':  { anustubhBeats: 2.78, slokasOnly: true },
+    '2':  { anustubhBeats: 2.53, slokasOnly: true },
+    '3':  { anustubhBeats: 2.69, slokasOnly: true },
+    '4':  { anustubhBeats: 2.81, slokasOnly: true },
+    '5':  { anustubhBeats: 2.73, slokasOnly: true },
+    '6':  { anustubhBeats: 2.77, slokasOnly: true },
+    '7':  { anustubhBeats: 2.87, slokasOnly: true },
+    '8':  { anustubhBeats: 2.89, slokasOnly: true },
+    '9':  { anustubhBeats: 2.82, slokasOnly: true },
+    '10': { anustubhBeats: 2.74, slokasOnly: true },
+    '11': { anustubhBeats: 2.75, slokasOnly: true },
+    '12': { anustubhBeats: 3.21, slokasOnly: true }
+  };
+  // Per-pāda time trial (team 12-12): for these ślokas each pāda's TOTAL time
+  // (glide + line-end pause) is the average of the 2025 and 2026 recordings, in
+  // mātrās at the chapter's default BPM (chapter 1: 0.2 s per mātrā). The pause
+  // is left as it is; the glide through the line is stretched or shortened to
+  // fit. Key: '<chapter>:<śloka>'; one value per pāda (speaker labels skipped).
+  const PADA_TIME_OVERRIDES = {
+    '1:34': [18.2, 15.23, 18.18, 15.75],
+    '1:39': [17.33, 16.23, 14.45, 15.35],
+    '1:47': [16.35, 15.25, 14.15, 16.45]
+  };
+  // EXPERIMENT (team 12-12): chapter 1 follows the 2025 recording line by line.
+  // Each value is the time from the start of that line to the start of the next
+  // in the 2025 chanting, in mātrās at 0.2 s (chapter 1 default BPM), less the
+  // ~11 ms a line the timers add in real time (17 ms at a page turn). One value
+  // per LINE of the śloka page, speaker labels included. While the switch below
+  // is on this table replaces PADA_TIME_OVERRIDES for the ślokas it lists.
+  // The switch is OFF by default.
+  // OFF unless localStorage.lineTimeExperiment is 'on' (a test switch; nothing
+  // in the app's own settings turns it on).
+  function lineTimeExperimentOn() {
+    try { return localStorage.getItem('lineTimeExperiment') === 'on'; } catch (e) { return false; }
+  }
+  const LINE_TIME_EXPERIMENT = {
+    '1:1': [15.15, 18.55, 17.25, 18.85, 15.62],
+    '1:2': [13.65, 18.45, 18.35, 17.75, 17.71],
+    '1:3': [20.55, 17.35, 17.15, 16.41],
+    '1:4': [21.45, 16.75, 17.05, 16.01],
+    '1:5': [18.55, 17.45, 16.15, 16.41],
+    '1:6': [18.15, 17.45, 19.05, 18.31],
+    '1:7': [18.25, 16.25, 16.85, 19.11],
+    '1:8': [18.55, 14.75, 18.05, 15.82],
+    '1:9': [18.45, 18.45, 18.15, 18.32],
+    '1:10': [16.65, 16.55, 17.55, 15.92],
+    '1:11': [15.15, 17.95, 16.65, 16.21],
+    '1:12': [15.25, 15.55, 19.15, 17.52],
+    '1:13': [16.95, 16.25, 15.95, 15.62],
+    '1:14': [17.15, 15.35, 16.65, 17.41],
+    '1:15': [17.95, 16.15, 17.65, 16.62],
+    '1:16': [14.35, 17.45, 14.15, 15.02],
+    '1:17': [16.75, 16.35, 16.75, 16.81],
+    '1:18': [16.25, 15.25, 17.35, 17.32],
+    '1:19': [15.05, 15.45, 15.05, 13.62],
+    '1:20': [16.65, 16.95, 16.05, 15.32],
+    '1:21': [16.45, 14.15, 12.45, 16.15, 15.91],
+    '1:22': [16.95, 16.65, 15.75, 15.22],
+    '1:23': [16.95, 17.35, 18.75, 16.52],
+    '1:24': [12.25, 17.75, 16.45, 16.85, 16.61],
+    '1:25': [16.55, 16.25, 15.75, 15.01],
+    '1:26': [18.75, 14.35, 19.55, 18.81],
+    '1:27': [14.75, 14.95, 17.45, 17.41],
+    '1:28': [15.75, 14.95, 12.15, 16.15, 14.41],
+    '1:29': [14.85, 13.85, 15.25, 15.51],
+    '1:30': [17.15, 14.05, 15.25, 14.31],
+    '1:31': [14.75, 14.55, 15.95, 15.31],
+    '1:32': [15.35, 14.95, 17.35, 17.22],
+    '1:33': [18.05, 16.85, 16.15, 17.32],
+    '1:34': [18.35, 15.65, 19.45, 16.51],
+    '1:35': [16.95, 12.95, 16.45, 16.01],
+    '1:36': [16.95, 17.55, 15.85, 17.41],
+    '1:37': [18.05, 16.65, 13.75, 15.12],
+    '1:38': [16.45, 15.05, 13.35, 15.81],
+    '1:39': [16.75, 15.65, 13.45, 14.81],
+    '1:40': [14.35, 16.25, 15.85, 13.81],
+    '1:41': [15.55, 15.65, 15.65, 16.12],
+    '1:42': [14.75, 14.75, 14.15, 16.21],
+    '1:43': [16.75, 15.75, 19.25, 16.31],
+    '1:44': [14.15, 15.15, 15.05, 13.11],
+    '1:45': [13.95, 13.75, 15.05, 15.71],
+    '1:46': [13.85, 16.25, 17.75, 16.91],
+    '1:47': [12.05, 15.85, 14.95, 13.75, 16.12]
   };
   function setPaceConfig(cfg) {
     if (!cfg) return;
@@ -1088,6 +1177,7 @@ const renderer = (function() {
             // guru, #26). Raise via operator settings (e.g. 4) to give it a triṣṭubh-
             // style break.
             elements[i].dataset.lineEndPauseBeats = String(paceConfig.uvacaBeats);
+            lineDiv.dataset.uvaca = '1';
           } else if (typeof line.pauseBeats === 'number') {
             // Explicit per-line override (e.g. Samarpana repeated invocation, #36.3).
             elements[i].dataset.lineEndPauseBeats = String(line.pauseBeats);
@@ -1102,8 +1192,9 @@ const renderer = (function() {
               lineEndBeats = paceConfig.mahatmyamBeats;
             } else {
               var ov = SECTION_PAUSE_OVERRIDES[section];
-              var aB = ov ? ov.anustubhBeats : paceConfig.anustubhBeats;
-              var tB = ov ? ov.tristubhBeats : paceConfig.tristubhBeats;
+              if (ov && ov.slokasOnly && (pageData.isCloser || !/^\d+$/.test(String(pageData.shlokaNum)))) ov = null;
+              var aB = (ov && typeof ov.anustubhBeats === 'number') ? ov.anustubhBeats : paceConfig.anustubhBeats;
+              var tB = (ov && typeof ov.tristubhBeats === 'number') ? ov.tristubhBeats : paceConfig.tristubhBeats;
               lineEndBeats = (pageData.meter === 'tristubh' ? tB : aB);
             }
             elements[i].dataset.lineEndPauseBeats = String(lineEndBeats);
@@ -1125,6 +1216,36 @@ const renderer = (function() {
           break;
         }
       }
+    }
+
+    // Per-pāda time trial (team 12-12): rescale the glide of each pāda so that
+    // glide + pause equals the PADA_TIME_OVERRIDES value. Runs after the
+    // last-śloka pause is set so the chapter's final pāda uses its real pause.
+    var padaKey = dataLayer.getCurrentChapterId() + ':' + pageData.shlokaNum;
+    var lineExp = lineTimeExperimentOn() ? LINE_TIME_EXPERIMENT[padaKey] : null;
+    var padaTimes = lineExp || PADA_TIME_OVERRIDES[padaKey];
+    if (padaTimes && !pageData.isCloser) {
+      var padaGroups = [];
+      for (let i = 0; i < elements.length; i++) {
+        if (elements[i].classList.contains('verse-marker')) continue;
+        var pDiv = elements[i].parentElement;
+        if (!padaGroups.length || padaGroups[padaGroups.length - 1].div !== pDiv) padaGroups.push({ div: pDiv, els: [] });
+        padaGroups[padaGroups.length - 1].els.push(elements[i]);
+      }
+      var padaNo = 0;
+      padaGroups.forEach(function (g) {
+        if (!lineExp && g.div.dataset.uvaca) return;   // the experiment table has a value for speaker labels too
+        var total = padaTimes[padaNo++];
+        if (!(total > 0)) return;
+        var glide = 0, pause = 0;
+        g.els.forEach(function (el) {
+          glide += parseFloat(el.dataset.beats) || 0;
+          if (el.dataset.lineEnd) pause = parseFloat(el.dataset.lineEndPauseBeats) || 0;
+        });
+        var f = glide > 0 ? (total - pause) / glide : 0;
+        if (!(f > 0.5 && f < 2)) return;   // ignore a value that would distort the line
+        g.els.forEach(function (el) { el.dataset.beats = String((parseFloat(el.dataset.beats) || 0) * f); });
+      });
     }
 
     // Stamp a mode-independent line number on every element (#8): element indices

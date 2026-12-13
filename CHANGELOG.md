@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.25] - 2026-12-13
+
+Practice build: the 2025 parayana chanting, kept on the pointer.
+
+### Added
+- **Practice Audio** (operator window, under Beats Per Minute): plays the 2025 parayana recording of the chapter on screen and keeps the chanters in step with the pointer, line by line, for chapters 1–18 including the "ōṃ tatsaditi" closing and "sarvadharmān". It follows the BPM (including changes made while playing), Play / Pause, the śloka list, and the move into the next chapter. The speed of the recording changes; its pitch does not. It starts **off**; the button and the volume are remembered. Other sections (Datta Stavam, prayers, Dhyāna, Māhātmyam, Sāram, Ārati) have no practice audio.
+- The recordings are bundled with the installers (`practice-audio/`, about 160 MB) and are not in git; a build made without that folder shows "Recordings not installed".
+
+### Changed
+- **Anuṣṭubh pāda pause, chapters 1–12** (team 12-09): each chapter's ślokas use that chapter's 2025 average pāda pause (2.5–3.2 mātrās) in place of the setting. Triṣṭubh verses, headers, speaker labels, closings and chapters 13–18 are unchanged.
+- **Trial on three ślokas** (1.34, 1.39, 1.47): each pāda takes the average of its 2025 and 2026 time.
+
 ## [0.10.5] - 2026-06-17
 
 QA follow-ups (#36) + theme (#37).

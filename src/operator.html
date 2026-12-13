@@ -119,6 +119,13 @@ input[type="number"] { width: 70px; text-align: center; }
 
 #btn-clear-pace { flex: 0 0 auto; }
 
+/* Practice audio */
+.practice-row { display: flex; gap: 8px; align-items: center; }
+#btn-practice-audio { flex: 0 0 auto; }
+#btn-practice-audio.active { background: #1a5c3a; border-color: #2ecc71; }
+#practice-volume { flex: 1; padding: 0; height: 28px; }
+.practice-status { color: #9ad; font-size: 12px; text-align: center; min-height: 16px; }
+
 /* Instruction row */
 .instruction-row { display: flex; gap: 6px; align-items: center; }
 .instruction-row select { flex: 1; }
@@ -272,6 +279,14 @@ hr { border: none; border-top: 1px solid #333; margin: 0; }
   </div>
   <button id="bpm-up">+</button>
 </div>
+
+<!-- Practice audio (2025 chanters kept on the pointer) -->
+<div class="section-label">Practice Audio &middot; 2025 chanters</div>
+<div class="practice-row">
+  <button id="btn-practice-audio" title="Play the 2025 parayana recording in step with the pointer">&#128263; Off</button>
+  <input type="range" id="practice-volume" min="0" max="100" value="100" title="Practice audio volume">
+</div>
+<div class="practice-status" id="practice-status">&mdash;</div>
 
 <!-- Pace indicators -->
 <div class="section-label">Pace Signal</div>
@@ -463,5 +478,7 @@ hr { border: none; border-top: 1px solid #333; margin: 0; }
 
 <script src="shared.js"></script>
 <script src="operator.js"></script>
+<script src="practice-marks.js"></script>
+<script src="practice-audio.js"></script>
 </body>
 </html>
