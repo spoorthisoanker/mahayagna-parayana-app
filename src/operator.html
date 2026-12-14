@@ -211,6 +211,17 @@ hr { border: none; border-top: 1px solid #333; margin: 0; }
   white-space: nowrap;
 }
 .settings-section-row input[type="number"] { width: 80px; flex: 0 0 auto; }
+.settings-section-pause-spacer { width: 80px; flex: 0 0 auto; }
+.settings-section-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 11px 4px;
+  color: #999;
+  font-size: 12px;
+}
+.settings-section-head span:first-child { flex: 1; }
+.settings-section-head span + span { width: 80px; flex: 0 0 auto; text-align: center; }
 .settings-textarea {
   width: 100%;
   min-height: 72px;
@@ -377,7 +388,7 @@ hr { border: none; border-top: 1px solid #333; margin: 0; }
       <label for="set-header-pause">Header pause (mātrās)</label>
       <input type="number" id="set-header-pause" min="0" max="12" step="0.5">
 
-      <label for="set-anustubh-pause">Anuṣṭubh line pause, chapters 1–18 (mātrās)</label>
+      <label for="set-anustubh-pause">Anuṣṭubh line pause, chapters 1–18 (mātrās) — a chapter can have its own value below</label>
       <input type="number" id="set-anustubh-pause" min="0" max="12" step="0.5">
 
       <label for="set-tristubh-pause">Triṣṭubh line pause (mātrās)</label>
@@ -417,7 +428,9 @@ hr { border: none; border-top: 1px solid #333; margin: 0; }
       </select>
     </div>
 
-    <div class="settings-subtitle">Per-section tempo (BPM) — blank = manual / no default</div>
+    <div class="settings-subtitle">Per-section tempo (BPM) and per-chapter anuṣṭubh line pause</div>
+    <div class="settings-hint">Tempo: blank = manual / no default. Line pause (chapters 1–18, mātrās): blank = the chapter uses the general value above, shown in grey.</div>
+    <div class="settings-section-head"><span>Section</span><span>Tempo (BPM)</span><span>Line pause</span></div>
     <div id="settings-section-list" class="settings-section-list"></div>
 
     <div class="settings-subtitle">Full-Screen Text Box</div>

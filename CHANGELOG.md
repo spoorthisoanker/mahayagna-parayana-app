@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.12.27] - 2026-12-13
+
+### Added
+- **Anuṣṭubh line pause per chapter** (Settings → "Per-section tempo (BPM) and per-chapter anuṣṭubh line pause"). Each of chapters 1–18 now has its own "Line pause" box next to its tempo. A number there is that chapter's anuṣṭubh line pause in mātrās (quarter steps such as 2.25 are fine). A blank box means the chapter follows the general "Anuṣṭubh line pause, chapters 1–18" value, which is shown in grey. Saved with the other settings; "Reset to defaults" clears it.
+
+### Changed
+- **Pointer matched to the lead chanters on measured pādas** (practice recordings of 13 December). On the lines below, the time the pointer takes for the pāda (glide across the line plus the pause after it) is the time the lead chanters took. Only the glide is stretched or shortened; the line pause keeps its setting. Works the same in pacing versions A, B and C, and scales with the BPM.
+  - Chapters 3 (9–14), 5 (20–27), 6 (33–40), 7 (12–23), 8 (13–18), 9 (11–18), 11 (6–12), 14 (13–14), 15 (12–16) and 16 (11–20): every measured pāda, 272 in all.
+  - Chapter 1 (33–45): only the 15 pādas that were 0.30 seconds or more away from the chanters.
+  - "uvāca" lines are not changed. The first pāda of each practice take (a start from silence) and pādas with no measurement keep their normal time.
+
+### Not changed
+- Default pauses and BPMs, every line not listed above, and all sections outside chapters 1–18.
+
 ## [0.12.26] - 2026-12-13
 
 ### Changed

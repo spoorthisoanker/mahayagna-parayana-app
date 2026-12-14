@@ -35,7 +35,8 @@
     theme: 'dark',           // projector theme: 'dark' (black bg) or 'light' (white bg) — #37
     fullscreenText: '',      // announcement text for the full-screen text box
     breakMinutes: 10,        // break timer duration (minutes)
-    sectionBpm: {}           // chapterId -> internal BPM override; empty = use data defaultBpm
+    sectionBpm: {},          // chapterId -> internal BPM override; empty = use data defaultBpm
+    sectionAnustubhBeats: {} // chapterId ('1'–'18') -> anuṣṭubh line pause (mātrās) for that chapter; empty = use anustubhBeats
   };
 
   function loadChantSettings() {
@@ -57,7 +58,8 @@
       theme: CHANT_DEFAULTS.theme,
       fullscreenText: CHANT_DEFAULTS.fullscreenText,
       breakMinutes: CHANT_DEFAULTS.breakMinutes,
-      sectionBpm: {}
+      sectionBpm: {},
+      sectionAnustubhBeats: {}
     };
     try {
       var raw = window.localStorage.getItem('gitaChantSettings');
@@ -82,6 +84,15 @@
           if (parsed.theme === 'dark' || parsed.theme === 'light') merged.theme = parsed.theme;
           if (typeof parsed.fullscreenText === 'string') merged.fullscreenText = parsed.fullscreenText;
           if (typeof parsed.breakMinutes === 'number') merged.breakMinutes = parsed.breakMinutes;
+          if (parsed.sectionAnustubhBeats && typeof parsed.sectionAnustubhBeats === 'object') {
+            for (var pk in parsed.sectionAnustubhBeats) {
+              var pv = parsed.sectionAnustubhBeats[pk];
+              if (Object.prototype.hasOwnProperty.call(parsed.sectionAnustubhBeats, pk) &&
+                  /^(?:[1-9]|1[0-8])$/.test(pk) && typeof pv === 'number' && pv >= 0 && pv <= 12) {
+                merged.sectionAnustubhBeats[pk] = pv;
+              }
+            }
+          }
           var isCurrentRev = parsed.settingsRev === SETTINGS_REV;
           // Revisions 4 and 5 differ only in the anuṣṭubh pause default, so a
           // revision-4 store keeps everything else, including its section tempos.
@@ -141,6 +152,7 @@
       uvacaBeats: chantSettings.uvacaBeats,
       mahatmyamBeats: chantSettings.mahatmyamBeats,
       lastSlokaPauseBeats: chantSettings.lastSlokaPauseBeats,
+      sectionAnustubhBeats: chantSettings.sectionAnustubhBeats,
       // A/B/C switch: A reproduces the v0.12.21 parayana behavior exactly
       // (even glide, no word gaps); B = per-syllable dwell; C = mātrā stars.
       pacingMode: chantSettings.pacingVersion,
@@ -974,10 +986,22 @@
   // Build the per-section BPM rows once (label + number input keyed by chapterId).
   // Displayed value is BPM = internal bpm / 4 (matches the rest of the UI); we store
   // internal = BPM * 4. Section labels reuse the chapter dropdown's option text.
+  // Chapters 1–18 also get a second input: that chapter's own anuṣṭubh line pause
+  // (mātrās). Blank = the chapter follows the general "Anuṣṭubh line pause" field,
+  // whose current value is shown as the placeholder.
   var sectionBpmInputs = {}; // chapterId -> input element
+  var sectionPauseInputs = {}; // chapterId ('1'–'18') -> input element
+  function isGitaChapterId(id) { return /^(?:[1-9]|1[0-8])$/.test(String(id)); }
+  function refreshSectionPausePlaceholders() {
+    var general = fldAnustubh ? clampNum(fldAnustubh.value, 0, 12, chantSettings.anustubhBeats) : chantSettings.anustubhBeats;
+    for (var pid in sectionPauseInputs) {
+      if (Object.prototype.hasOwnProperty.call(sectionPauseInputs, pid)) sectionPauseInputs[pid].placeholder = String(general);
+    }
+  }
   function buildSectionBpmRows() {
     while (settingsSectionList.firstChild) settingsSectionList.removeChild(settingsSectionList.firstChild);
     sectionBpmInputs = {};
+    sectionPauseInputs = {};
     var labelById = {};
     for (var oi = 0; oi < chapterSelect.options.length; oi++) {
       labelById[chapterSelect.options[oi].value] = chapterSelect.options[oi].textContent;
@@ -1003,6 +1027,23 @@
       row.appendChild(inp);
 
       sectionBpmInputs[id] = inp;
+
+      if (isGitaChapterId(id)) {
+        var pinp = document.createElement('input');
+        pinp.type = 'number';
+        pinp.min = '0';
+        pinp.max = '12';
+        pinp.step = '0.25';
+        pinp.className = 'settings-section-pause';
+        pinp.title = 'Anuṣṭubh line pause for this chapter (mātrās). Blank = the general value.';
+        pinp.dataset.chapterId = id;
+        row.appendChild(pinp);
+        sectionPauseInputs[id] = pinp;
+      } else {
+        var spacer = document.createElement('span');
+        spacer.className = 'settings-section-pause-spacer';
+        row.appendChild(spacer);
+      }
       settingsSectionList.appendChild(row);
     }
   }
@@ -1054,6 +1095,12 @@
       var internal = effectiveSectionBpm(id);
       sectionBpmInputs[id].value = (internal === null) ? '' : Math.round(internal / 4);
     }
+    for (var pid in sectionPauseInputs) {
+      if (!Object.prototype.hasOwnProperty.call(sectionPauseInputs, pid)) continue;
+      var chPause = chantSettings.sectionAnustubhBeats[pid];
+      sectionPauseInputs[pid].value = (typeof chPause === 'number') ? chPause : '';
+    }
+    refreshSectionPausePlaceholders();
   }
 
   function openSettings() {
@@ -1108,6 +1155,17 @@
         if (internal !== DATA_DEFAULT_BPM[id]) {
           chantSettings.sectionBpm[id] = internal;
         }
+      }
+    }
+
+    // Per-chapter anuṣṭubh line pause (chapters 1–18): a filled row is that
+    // chapter's own pause; a blank row follows the general field.
+    chantSettings.sectionAnustubhBeats = {};
+    for (var pid in sectionPauseInputs) {
+      if (!Object.prototype.hasOwnProperty.call(sectionPauseInputs, pid)) continue;
+      var praw = sectionPauseInputs[pid].value;
+      if (praw !== '' && praw !== null && !isNaN(parseFloat(praw))) {
+        chantSettings.sectionAnustubhBeats[pid] = clampNum(praw, 0, 12, chantSettings.anustubhBeats);
       }
     }
 
@@ -1245,6 +1303,7 @@
   document.getElementById('btn-settings').addEventListener('click', openSettings);
   document.getElementById('btn-settings-save').addEventListener('click', saveSettings);
   document.getElementById('btn-settings-reset').addEventListener('click', resetSettings);
+  if (fldAnustubh) fldAnustubh.addEventListener('input', refreshSectionPausePlaceholders);
   document.getElementById('btn-settings-close').addEventListener('click', closeSettings);
   settingsOverlay.addEventListener('click', function(e) {
     if (e.target === settingsOverlay) closeSettings(); // click backdrop to dismiss

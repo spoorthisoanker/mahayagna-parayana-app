@@ -819,7 +819,7 @@ const renderer = (function() {
   //     fixed (not tempo-scaled). 0 disables.
   //   lastSlokaPauseBeats — pause (mātrās) after the LAST sloka of each Gita
   //     chapter (1–18), before the "om tatsaditi" slide (team 09-02; 3–7, default 5).
-  const paceConfig = { headerPauseBeats: 3, anustubhBeats: 2.5, tristubhBeats: 3, uvacaBeats: 3, mahatmyamBeats: 3, pacingMode: 'C', headerWordGapMs: 0, lastSlokaPauseBeats: 5 };
+  const paceConfig = { headerPauseBeats: 3, anustubhBeats: 2.5, tristubhBeats: 3, uvacaBeats: 3, mahatmyamBeats: 3, pacingMode: 'C', headerWordGapMs: 0, lastSlokaPauseBeats: 5, sectionAnustubhBeats: {} };
   // Per-section line-pause overrides (parayana team's section table): Dhyana ('0') and
   // Invocation Prayers use gentler pauses (anuṣṭubh 1.5 / triṣṭubh 2.5). Every other
   // section uses the global paceConfig defaults (triṣṭubh 3, header 3).
@@ -836,6 +836,101 @@ const renderer = (function() {
   // Gita Sāram, Gita Ārati) keep the earlier 2 mātrās.
   const OTHER_SECTIONS_ANUSTUBH_BEATS = 2;
   function isGitaChapter(section) { return /^(?:[1-9]|1[0-8])$/.test(String(section)); }
+  // Pacer pāda times (practice session 12-13): for the ślokas listed here each
+  // pāda's TOTAL time (glide across the line + the pause after it) is the time
+  // the lead chanters ("pacers") took for that pāda in the 13 December 2026
+  // practice recordings. Values are mātrās at the chapter's default BPM (0.2 s
+  // per mātrā at 75 BPM in chapter 1, 0.1765 s at 85 BPM in chapters 3–16), so
+  // they scale with the BPM setting like every other line. The line-end pause
+  // keeps its normal value; the glide through the line is stretched or
+  // shortened to fit, which works the same way in pacing versions A, B and C.
+  // Key: '<chapter>:<śloka>'; one value per pāda, speaker labels (uvāca) not
+  // counted and never changed; null = that pāda was not measured, left as is.
+  const PACER_PADA_TIMES = {
+    // chapter 1 (75 BPM): only the pādas that were 0.30 s or more away from the chanters
+    '1:33': [null, null, 13.92, null],
+    '1:34': [19.07, 14.72, 19.17, null],
+    '1:37': [null, 14.76, null, null],
+    '1:38': [null, null, 12.82, 15.71],
+    '1:40': [null, 17.02, null, null],
+    '1:41': [15.87, null, 16.82, null],
+    '1:43': [null, null, null, 16.37],
+    '1:44': [null, 13.82, null, null],
+    '1:45': [null, 13.46, 15.87, 16.62],
+    // chapters 3–16 (85 BPM): every measured pāda
+    '3:9': [null, 17.14, 14.93, 14.3],
+    '3:10': [15.15, 15.44, 14.02, 16.22],
+    '3:11': [16.85, 17.53, 15.95, 14.19],
+    '3:12': [19.35, 17.48, 16.97, 16.4],
+    '3:13': [15.83, 16.85, 17.25, 14.97],
+    '3:14': [15.21, 15.72, 15.21, null],
+    '5:20': [null, 16.33, 14.81, 15.2],
+    '5:21': [17.19, 15.3, 16.85, 13.06],
+    '5:22': [18.16, 14.53, 16.8, 14.53],
+    '5:23': [16.57, 15.19, 17.36, 15.38],
+    '5:24': [17.42, 16.29, 15.49, 15.38],
+    '5:25': [15.71, 17.31, 18.44, 16.23],
+    '5:26': [15.21, 14.8, 14.47, 14.97],
+    '5:27': [17.46, 18.16, 16.34, 15.49],
+    '6:33': [19.01, 14.53, 16.57, 16.32],
+    '6:34': [14.02, 14.35, 15.89, 15.94],
+    '6:35': [15.32, 15.09, 16.29, 16.4],
+    '6:36': [16.97, 14.98, 14.76, 16.29],
+    '6:37': [15.66, 15.1, 15.21, 14.87],
+    '6:38': [16.34, 13.57, 15.61, 14.98],
+    '6:39': [16.97, 16, 16.06, 15.66],
+    '6:40': [15.78, 14.93, 15.14, 14.53],
+    '7:12': [null, 16.68, 16.34, 14.53],
+    '7:13': [14.75, 16.82, 15.76, 14.86],
+    '7:14': [14.87, 14.02, 15.66, 16.4],
+    '7:15': [17.25, 16.46, 16.85, 16.63],
+    '7:16': [14.7, 12.83, 16.63, 13.57],
+    '7:17': [16.68, 14.64, 15.14, 13.57],
+    '7:18': [15.66, 16.5, 15.27, 16.45],
+    '7:19': [16.23, 16.17, 14.81, 15.66],
+    '7:20': [19.35, 16.57, 14.59, 14.25],
+    '7:21': [17.53, 13.23, 15.55, 14.41],
+    '7:22': [15.78, 15.04, 14.07, 14.24],
+    '7:23': [15.55, 15.65, 16.34, null],
+    '8:13': [null, 15.03, 15.89, 13.95],
+    '8:14': [13.96, 15.44, 15.61, 15.15],
+    '8:15': [14.53, 14.01, 16.29, 16.51],
+    '8:16': [17.14, 13.51, 14.3, 13.62],
+    '8:17': [12.99, 14.98, 15.44, 17.36],
+    '8:18': [18.44, 13, 15.72, null],
+    '9:11': [null, 14.35, 16, 13.39],
+    '9:12': [18.16, 16.68, 16.06, 15.32],
+    '9:13': [14.59, 17.48, 13.4, 15.82],
+    '9:14': [14.59, 15.44, 15.61, 14.81],
+    '9:15': [16, 15.1, 14.98, 14.58],
+    '9:16': [14.53, 13.39, 15.03, 13.1],
+    '9:17': [13.62, 17.48, 16.91, 14.13],
+    '9:18': [16.8, 14.69, 13.45, null],
+    '11:6': [null, null, 14.7, 14.84],
+    '11:7': [14.84, 13.84, 13.54, 16.42],
+    '11:8': [14.9, 14.91, 15.93, 15.09],
+    '11:9': [15.14, 16.4, 16.46, 13.94],
+    '11:10': [12.1, 13.9, 13.11, 17.47],
+    '11:11': [14.42, 15.6, 15.6, 16.4],
+    '11:12': [13.33, 13.62, 15.43, 15.55],
+    '14:13': [null, null, null, 14.53],
+    '14:14': [16.06, 15.77, 14.8, 14.25],
+    '15:12': [null, 14.92, 14.98, 16.22],
+    '15:13': [16.4, 15.38, 18.44, 17.08],
+    '15:14': [15.32, 15.55, 15.95, 14.69],
+    '15:15': [20.17, 20.22, 21.41, 21.46],
+    '15:16': [16.23, 14.64, 16.06, 15.21],
+    '16:11': [null, 16.57, 15.89, 15.15],
+    '16:12': [17.48, 16.34, 15.99, 15.88],
+    '16:13': [13.05, 15.2, 12.89, 13.39],
+    '16:14': [15.95, 15.38, 15.89, 15.38],
+    '16:15': [15.61, 14.59, 17.14, 16.4],
+    '16:16': [16.46, 15.61, 15.32, 12.49],
+    '16:17': [17.36, 14.36, 15.04, 14.97],
+    '16:18': [15.04, 17.53, 14.98, 16.57],
+    '16:19': [14.41, 15.31, 14.18, 16.12],
+    '16:20': [18.27, 14.93, 17.19, 14.92]
+  };
   function setPaceConfig(cfg) {
     if (!cfg) return;
     if (typeof cfg.headerPauseBeats === 'number') paceConfig.headerPauseBeats = cfg.headerPauseBeats;
@@ -847,6 +942,16 @@ const renderer = (function() {
     else if (typeof cfg.perSyllableTiming === 'boolean') paceConfig.pacingMode = cfg.perSyllableTiming ? 'B' : 'A'; // legacy
     if (typeof cfg.headerWordGapMs === 'number') paceConfig.headerWordGapMs = cfg.headerWordGapMs;
     if (typeof cfg.lastSlokaPauseBeats === 'number') paceConfig.lastSlokaPauseBeats = cfg.lastSlokaPauseBeats;
+    // Per-chapter anuṣṭubh line pause (chapters 1–18): chapter id -> mātrās. A
+    // chapter without an entry uses paceConfig.anustubhBeats.
+    if (cfg.sectionAnustubhBeats && typeof cfg.sectionAnustubhBeats === 'object') {
+      var perCh = {};
+      for (var pk in cfg.sectionAnustubhBeats) {
+        if (Object.prototype.hasOwnProperty.call(cfg.sectionAnustubhBeats, pk) &&
+            isGitaChapter(pk) && typeof cfg.sectionAnustubhBeats[pk] === 'number') perCh[pk] = cfg.sectionAnustubhBeats[pk];
+      }
+      paceConfig.sectionAnustubhBeats = perCh;
+    }
   }
 
   // Sections whose title HEADER slide is a plain title (not chanted content): show the
@@ -1093,6 +1198,7 @@ const renderer = (function() {
         if (!elements[i].classList.contains('verse-marker')) {
           elements[i].dataset.lineEnd = '1';
           if (isUvaca) {
+            lineDiv.dataset.uvaca = '1';
             // Uvāca speaker-label line end: configurable pause (default 2 mātrās / one
             // guru, #26). Raise via operator settings (e.g. 4) to give it a triṣṭubh-
             // style break.
@@ -1102,7 +1208,8 @@ const renderer = (function() {
             elements[i].dataset.lineEndPauseBeats = String(line.pauseBeats);
           } else {
             // Meter-aware line-end pause (Issues #20/#21): triṣṭubh (default 3) vs
-            // anuṣṭubh (chapters 1–18: the setting, default 2.5; other sections 2).
+            // anuṣṭubh (chapters 1–18: the chapter's own setting if one is saved, else
+            // the general setting, default 2.5; other sections 2).
             // Dhyana ('0') and Invocation Prayers use gentler
             // per-section overrides (1.5 / 2.5). Gita Mahātmyam is all triṣṭubh and
             // takes its own single pause (default 3).
@@ -1112,8 +1219,10 @@ const renderer = (function() {
               lineEndBeats = paceConfig.mahatmyamBeats;
             } else {
               var ov = SECTION_PAUSE_OVERRIDES[section];
+              var chA = paceConfig.sectionAnustubhBeats[String(section)];   // per-chapter setting, chapters 1–18
               var aB = ov ? ov.anustubhBeats
-                          : (isGitaChapter(section) ? paceConfig.anustubhBeats : OTHER_SECTIONS_ANUSTUBH_BEATS);
+                          : (isGitaChapter(section) ? (typeof chA === 'number' ? chA : paceConfig.anustubhBeats)
+                                                    : OTHER_SECTIONS_ANUSTUBH_BEATS);
               var tB = ov ? ov.tristubhBeats : paceConfig.tristubhBeats;
               lineEndBeats = (pageData.meter === 'tristubh' ? tB : aB);
             }
@@ -1136,6 +1245,34 @@ const renderer = (function() {
           break;
         }
       }
+    }
+
+    // Pacer pāda times (practice session 12-13): rescale the glide of each listed
+    // pāda so that glide + pause equals the PACER_PADA_TIMES value. Runs after
+    // the last-śloka pause is set so a chapter's final pāda keeps its real pause.
+    var pacerTimes = PACER_PADA_TIMES[dataLayer.getCurrentChapterId() + ':' + pageData.shlokaNum];
+    if (pacerTimes && !pageData.isCloser) {
+      var padaGroups = [];
+      for (let i = 0; i < elements.length; i++) {
+        if (elements[i].classList.contains('verse-marker')) continue;
+        var pDiv = elements[i].parentElement;
+        if (!padaGroups.length || padaGroups[padaGroups.length - 1].div !== pDiv) padaGroups.push({ div: pDiv, els: [] });
+        padaGroups[padaGroups.length - 1].els.push(elements[i]);
+      }
+      var padaNo = 0;
+      padaGroups.forEach(function (g) {
+        if (g.div.dataset.uvaca) return;               // speaker labels are never changed
+        var total = pacerTimes[padaNo++];
+        if (!(total > 0)) return;                      // null: pāda not measured
+        var glide = 0, pause = 0;
+        g.els.forEach(function (el) {
+          glide += parseFloat(el.dataset.beats) || 0;
+          if (el.dataset.lineEnd) pause = parseFloat(el.dataset.lineEndPauseBeats) || 0;
+        });
+        var f = glide > 0 ? (total - pause) / glide : 0;
+        if (!(f > 0.5 && f < 2)) return;               // ignore a value that would distort the line
+        g.els.forEach(function (el) { el.dataset.beats = String((parseFloat(el.dataset.beats) || 0) * f); });
+      });
     }
 
     // Stamp a mode-independent line number on every element (#8): element indices
