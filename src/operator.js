@@ -15,27 +15,28 @@
   // (they were frozen pre-fill hints, see saveSettings), and pause/slow-down
   // values still at their OLD defaults are upgraded to the new defaults —
   // genuinely customized values are kept.
-  var SETTINGS_REV = 5;
+  var SETTINGS_REV = 6;
 
   var CHANT_DEFAULTS = {
     colophonBpmDrop: 20,     // internal-bpm slow-down for the closing slide + Sarvadharmān (default 5 BPM). Settings field is in BPM (×4).
     headerBpmDrop: 40,       // internal-bpm slow-down for chapter-opening header slides (default 10 BPM). Settings field is in BPM (×4), 5-BPM steps.
     countdownSeconds: 3,     // pre-play countdown length — team 07-24 (was 5)
     chapterGapSeconds: 3,    // gap between chapters before the countdown
-    verseZoom: 100,          // projector verse-text zoom (%) — #34
-    headerPauseBeats: 3,     // pause (mātrās) after each header line — #36.1
-    anustubhBeats: 2.5,      // anuṣṭubh line-end pause (mātrās) in chapters 1–18 — team 12-13 (was 2; other sections stay at 2, see shared.js)
-    tristubhBeats: 3,        // triṣṭubh verse line-end pause (mātrās) — section table
+    verseZoom: 80,           // projector verse-text zoom (%) — #34; team 12-16 (was 100)
+    headerPauseBeats: 0,     // pause (mātrās) after each header line — #36.1; team 12-16 (was 3)
+    anustubhBeats: 1.5,      // anuṣṭubh line-end pause (mātrās) in chapters 1–18 — team 12-16: the value the practice sessions run on (was 2.5, earlier 2)
+    tristubhBeats: 2.5,      // triṣṭubh verse line-end pause (mātrās) — team 12-16 (was 3)
     uvacaBeats: 3,           // "... uvāca -" speaker-label line-end pause (mātrās) — team table 2026-07-15
     mahatmyamBeats: 3,       // Gita Mahātmyam verse line-end pause (mātrās) — section table
-    lastSlokaPauseBeats: 5,  // pause after the LAST sloka of ch 1–18, before "om tatsaditi" (team 09-02; 3–7)
+    lastSlokaPauseBeats: 3,  // pause after the LAST sloka of ch 1–18, before "om tatsaditi" (3–7) — team 12-16 (was 5)
     saramAratiCountdown: true, // countdown before Gita Sāram / Ārati recitation (OFF = header -> recitation directly)
-    pacingVersion: 'C',      // A = parayana baseline (even glide) · B = per-syllable dwell · C = mātrā stars, constant pointer
+    pacingVersion: 'B',      // team 12-16 (was C) · A = parayana baseline (even glide) · B = per-syllable dwell · C = mātrā stars, constant pointer
     headerWordGapMs: 0,      // pause (ms) after each WORD on chanted header lines — applies in version B only; 0 = off
-    theme: 'dark',           // projector theme: 'dark' (black bg) or 'light' (white bg) — #37
+    theme: 'light',          // projector theme: 'dark' (black bg) or 'light' (white bg) — #37; team 12-16 (was dark)
     fullscreenText: '',      // announcement text for the full-screen text box
     breakMinutes: 10,        // break timer duration (minutes)
     sectionBpm: {},          // chapterId -> internal BPM override; empty = use data defaultBpm
+    otherAnustubhBeats: 1.5, // anuṣṭubh line-end pause (mātrās) in sections outside chapters 1–18 that have no pause of their own (Datta Stavam, Gita Sāram, Gita Ārati, Pūrṇam)
     sectionAnustubhBeats: {} // chapterId ('1'–'18') -> anuṣṭubh line pause (mātrās) for that chapter; empty = use anustubhBeats
   };
 
@@ -48,6 +49,7 @@
       verseZoom: CHANT_DEFAULTS.verseZoom,
       headerPauseBeats: CHANT_DEFAULTS.headerPauseBeats,
       anustubhBeats: CHANT_DEFAULTS.anustubhBeats,
+      otherAnustubhBeats: CHANT_DEFAULTS.otherAnustubhBeats,
       tristubhBeats: CHANT_DEFAULTS.tristubhBeats,
       uvacaBeats: CHANT_DEFAULTS.uvacaBeats,
       mahatmyamBeats: CHANT_DEFAULTS.mahatmyamBeats,
@@ -73,6 +75,14 @@
           if (typeof parsed.verseZoom === 'number') merged.verseZoom = parsed.verseZoom;
           if (typeof parsed.headerPauseBeats === 'number') merged.headerPauseBeats = parsed.headerPauseBeats;
           if (typeof parsed.anustubhBeats === 'number') merged.anustubhBeats = parsed.anustubhBeats;
+          if (typeof parsed.otherAnustubhBeats === 'number') {
+            merged.otherAnustubhBeats = parsed.otherAnustubhBeats;
+          } else if (typeof parsed.anustubhBeats === 'number' && parsed.anustubhBeats !== 2 && parsed.anustubhBeats !== 2.5) {
+            // Store from before this setting existed. Up to v0.12.24 the one anuṣṭubh
+            // pause also covered the other sections, so a value the operator chose
+            // themselves (anything but the old defaults 2 and 2.5) carries over.
+            merged.otherAnustubhBeats = parsed.anustubhBeats;
+          }
           if (typeof parsed.tristubhBeats === 'number') merged.tristubhBeats = parsed.tristubhBeats;
           if (typeof parsed.uvacaBeats === 'number') merged.uvacaBeats = parsed.uvacaBeats;
           if (typeof parsed.mahatmyamBeats === 'number') merged.mahatmyamBeats = parsed.mahatmyamBeats;
@@ -94,11 +104,19 @@
             }
           }
           var isCurrentRev = parsed.settingsRev === SETTINGS_REV;
-          // Revisions 4 and 5 differ only in the anuṣṭubh pause default, so a
-          // revision-4 store keeps everything else, including its section tempos.
-          var isRev4Plus = isCurrentRev || parsed.settingsRev === 4;
+          // Revisions 4, 5 and 6 differ only in pause / pacing-version defaults, so a
+          // revision-4 or -5 store keeps everything else, including its section tempos.
+          var isRev4Plus = isCurrentRev || parsed.settingsRev === 4 || parsed.settingsRev === 5;
           if (!isCurrentRev) {
-            if (merged.anustubhBeats === 2) merged.anustubhBeats = CHANT_DEFAULTS.anustubhBeats;  // 2 → 2.5, team 12-13
+            // Team 12-16: the defaults are now the settings the practice sessions run
+            // on. A saved timing value still sitting at an OLD default moves to the new
+            // one; a value the operator chose themselves is kept. Verse zoom and theme
+            // depend on the screen and room, so saved ones are never touched.
+            if (merged.anustubhBeats === 2 || merged.anustubhBeats === 2.5) merged.anustubhBeats = CHANT_DEFAULTS.anustubhBeats;  // → 1.5
+            if (merged.tristubhBeats === 3) merged.tristubhBeats = CHANT_DEFAULTS.tristubhBeats;                    // 3 → 2.5
+            if (merged.headerPauseBeats === 3) merged.headerPauseBeats = CHANT_DEFAULTS.headerPauseBeats;           // 3 → 0
+            if (merged.lastSlokaPauseBeats === 5) merged.lastSlokaPauseBeats = CHANT_DEFAULTS.lastSlokaPauseBeats;  // 5 → 3
+            if (merged.pacingVersion === 'C') merged.pacingVersion = CHANT_DEFAULTS.pacingVersion;                  // C → B
           }
           if (!isRev4Plus) {
             // Old-revision store: upgrade values still sitting at the old defaults.
@@ -148,6 +166,7 @@
     renderer.setPaceConfig({
       headerPauseBeats: chantSettings.headerPauseBeats,
       anustubhBeats: chantSettings.anustubhBeats,
+      otherAnustubhBeats: chantSettings.otherAnustubhBeats,
       tristubhBeats: chantSettings.tristubhBeats,
       uvacaBeats: chantSettings.uvacaBeats,
       mahatmyamBeats: chantSettings.mahatmyamBeats,
@@ -978,6 +997,7 @@
   var fldVerseZoom = document.getElementById('set-verse-zoom');
   var fldHeaderPause = document.getElementById('set-header-pause');
   var fldAnustubh = document.getElementById('set-anustubh-pause');
+  var fldOtherAnustubh = document.getElementById('set-other-anustubh-pause');
   var fldTristubh = document.getElementById('set-tristubh-pause');
   var fldUvaca = document.getElementById('set-uvaca-pause');
   var fldMahatmyam = document.getElementById('set-mahatmyam-pause');
@@ -1084,6 +1104,7 @@
     if (fldVerseZoom) fldVerseZoom.value = chantSettings.verseZoom;
     if (fldHeaderPause) fldHeaderPause.value = chantSettings.headerPauseBeats;
     if (fldAnustubh) fldAnustubh.value = chantSettings.anustubhBeats;
+    if (fldOtherAnustubh) fldOtherAnustubh.value = chantSettings.otherAnustubhBeats;
     if (fldTristubh) fldTristubh.value = chantSettings.tristubhBeats;
     if (fldUvaca) fldUvaca.value = chantSettings.uvacaBeats;
     if (fldMahatmyam) fldMahatmyam.value = chantSettings.mahatmyamBeats;
@@ -1134,6 +1155,7 @@
     if (fldVerseZoom) chantSettings.verseZoom = Math.round(clampNum(fldVerseZoom.value, 50, 250, CHANT_DEFAULTS.verseZoom));
     if (fldHeaderPause) chantSettings.headerPauseBeats = clampNum(fldHeaderPause.value, 0, 12, CHANT_DEFAULTS.headerPauseBeats);
     if (fldAnustubh) chantSettings.anustubhBeats = clampNum(fldAnustubh.value, 0, 12, CHANT_DEFAULTS.anustubhBeats);
+    if (fldOtherAnustubh) chantSettings.otherAnustubhBeats = clampNum(fldOtherAnustubh.value, 0, 12, CHANT_DEFAULTS.otherAnustubhBeats);
     if (fldTristubh) chantSettings.tristubhBeats = clampNum(fldTristubh.value, 0, 12, CHANT_DEFAULTS.tristubhBeats);
     if (fldUvaca) chantSettings.uvacaBeats = clampNum(fldUvaca.value, 0, 12, CHANT_DEFAULTS.uvacaBeats);
     if (fldMahatmyam) chantSettings.mahatmyamBeats = clampNum(fldMahatmyam.value, 0, 12, CHANT_DEFAULTS.mahatmyamBeats);

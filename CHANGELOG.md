@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.28] - 2026-12-16
+
+### Changed
+- **Default settings are now the ones the practice sessions run on** (team 12-16). A fresh install, or "Reset to defaults", gives: anuṣṭubh line pause 1.5 mātrās, triṣṭubh line pause 2.5, header pause 0, pause after last śloka 3, pacing version B, verse zoom 80 %, light projector theme. Uvāca and Mahātmyam pauses (3), the slow-downs, countdown, chapter gap and all BPMs are unchanged. The 2.5 mātrā anuṣṭubh pause of 0.12.26–0.12.27 is no longer the default; it is still available by typing it in Settings.
+- **Recorded pādas: the recordings now set only the time on the line.** In 0.12.27 the 287 pādas measured from the 13 December practice recordings had their total time (line + pause) fixed, so a pause setting had no effect on them. Now the recording gives the line time only and the line pause from Settings is added after it, as on every other line. (Line time = chanters' pāda time minus 2.5 mātrās, 3 for triṣṭubh, the breath chanters take.)
+- **With these settings everything except those 287 pādas is identical to 0.12.24 run with the same settings** — every line of every section, checked star for star.
+
+### Added
+- **"Anuṣṭubh line pause, other sections"** setting for Datta Stavam, Gita Sāram, Gita Ārati and Pūrṇam (default 1.5). In 0.12.26–0.12.27 these sections were fixed at 2 mātrās; before that they followed the one anuṣṭubh pause setting.
+
+### Saved settings
+- A saved timing value still at an old default moves to the new default on first launch (anuṣṭubh 2 or 2.5 → 1.5, triṣṭubh 3 → 2.5, header pause 3 → 0, last-śloka pause 5 → 3, pacing version C → B). Values you chose yourself are kept, as are per-section BPMs, per-chapter line pauses, verse zoom and theme. A saved anuṣṭubh pause you chose yourself is also used for the other sections, as it was in 0.12.24.
+
 ## [0.12.27] - 2026-12-13
 
 ### Added

@@ -642,7 +642,7 @@ const dataLayer = (function() {
   // Ārati verse content, team 08-30) exist only in versions B and C; version A
   // (the parayana base) keeps those sections title-only. The operator/projector
   // must re-fetch the chapter after changing this so pages are rebuilt.
-  let pacingMode = 'C';
+  let pacingMode = 'B';
   function setPacingMode(mode) {
     if (mode === 'A' || mode === 'B' || mode === 'C') pacingMode = mode;
   }
@@ -819,7 +819,7 @@ const renderer = (function() {
   //     fixed (not tempo-scaled). 0 disables.
   //   lastSlokaPauseBeats — pause (mātrās) after the LAST sloka of each Gita
   //     chapter (1–18), before the "om tatsaditi" slide (team 09-02; 3–7, default 5).
-  const paceConfig = { headerPauseBeats: 3, anustubhBeats: 2.5, tristubhBeats: 3, uvacaBeats: 3, mahatmyamBeats: 3, pacingMode: 'C', headerWordGapMs: 0, lastSlokaPauseBeats: 5, sectionAnustubhBeats: {} };
+  const paceConfig = { headerPauseBeats: 0, anustubhBeats: 1.5, tristubhBeats: 2.5, uvacaBeats: 3, mahatmyamBeats: 3, pacingMode: 'B', headerWordGapMs: 0, lastSlokaPauseBeats: 3, sectionAnustubhBeats: {}, otherAnustubhBeats: 1.5 };
   // Per-section line-pause overrides (parayana team's section table): Dhyana ('0') and
   // Invocation Prayers use gentler pauses (anuṣṭubh 1.5 / triṣṭubh 2.5). Every other
   // section uses the global paceConfig defaults (triṣṭubh 3, header 3).
@@ -827,25 +827,32 @@ const renderer = (function() {
     '0':                { anustubhBeats: 1.5, tristubhBeats: 2.5 },
     invocation_prayers: { anustubhBeats: 1.5, tristubhBeats: 2.5 }
   };
-  // Anuṣṭubh line pause (team 12-13): paceConfig.anustubhBeats — the operator's
-  // "Anuṣṭubh line pause" setting, default 2.5 mātrās — applies to the Gita chapters
-  // 1–18. 2.5 mātrās is 0.50 / 0.47 / 0.44 s at 75 / 80 / 85 BPM, the breath the
-  // chanters take at the end of a pāda (0.42–0.49 s measured in the 2025 and 2026
-  // parayana recordings); the earlier 2 mātrās gave 0.35–0.40 s. Sections outside
-  // chapters 1–18 that have no override above (Datta Stavam, Pūrṇam, Samarpana,
-  // Gita Sāram, Gita Ārati) keep the earlier 2 mātrās.
-  const OTHER_SECTIONS_ANUSTUBH_BEATS = 2;
+  // Anuṣṭubh line pause: paceConfig.anustubhBeats — the operator's "Anuṣṭubh line
+  // pause, chapters 1–18" setting — applies to the Gita chapters 1–18 (a chapter
+  // can have its own value, paceConfig.sectionAnustubhBeats). Sections outside
+  // chapters 1–18 that have no override above (Datta Stavam, Pūrṇam, Gita Sāram,
+  // Gita Ārati) use paceConfig.otherAnustubhBeats, the "Anuṣṭubh line pause, other
+  // sections" setting. Both default to 1.5 mātrās (team 12-16: the value the
+  // practice sessions run on; 0.12.26–0.12.27 shipped 2.5, earlier versions 2).
+  // For reference, the breath chanters take at the end of a pāda measured 0.42–0.49 s
+  // in the 2025 and 2026 parayana recordings, which is about 2.5 mātrās at 85 BPM.
   function isGitaChapter(section) { return /^(?:[1-9]|1[0-8])$/.test(String(section)); }
   // Pacer pāda times (practice session 12-13): for the ślokas listed here each
   // pāda's TOTAL time (glide across the line + the pause after it) is the time
   // the lead chanters ("pacers") took for that pāda in the 13 December 2026
   // practice recordings. Values are mātrās at the chapter's default BPM (0.2 s
   // per mātrā at 75 BPM in chapter 1, 0.1765 s at 85 BPM in chapters 3–16), so
-  // they scale with the BPM setting like every other line. The line-end pause
-  // keeps its normal value; the glide through the line is stretched or
-  // shortened to fit, which works the same way in pacing versions A, B and C.
+  // they scale with the BPM setting like every other line.
+  // The recordings set only the LINE time (the glide across the pāda): line time
+  // = the value below minus the pause the value was fitted with
+  // (PACER_REF_PAUSE: 2.5 mātrās anuṣṭubh, 3 triṣṭubh, about the 0.44 s breath
+  // the chanters take). The line-end pause is never taken from the recordings:
+  // it is whatever the Settings say and is added after the line, so changing a
+  // pause setting lengthens or shortens these pādas like every other line.
+  // Works the same way in pacing versions A, B and C.
   // Key: '<chapter>:<śloka>'; one value per pāda, speaker labels (uvāca) not
   // counted and never changed; null = that pāda was not measured, left as is.
+  const PACER_REF_PAUSE = { anustubh: 2.5, tristubh: 3 };
   const PACER_PADA_TIMES = {
     // chapter 1 (75 BPM): only the pādas that were 0.30 s or more away from the chanters
     '1:33': [null, null, 13.92, null],
@@ -935,6 +942,7 @@ const renderer = (function() {
     if (!cfg) return;
     if (typeof cfg.headerPauseBeats === 'number') paceConfig.headerPauseBeats = cfg.headerPauseBeats;
     if (typeof cfg.anustubhBeats === 'number') paceConfig.anustubhBeats = cfg.anustubhBeats;
+    if (typeof cfg.otherAnustubhBeats === 'number') paceConfig.otherAnustubhBeats = cfg.otherAnustubhBeats;
     if (typeof cfg.tristubhBeats === 'number') paceConfig.tristubhBeats = cfg.tristubhBeats;
     if (typeof cfg.uvacaBeats === 'number') paceConfig.uvacaBeats = cfg.uvacaBeats;
     if (typeof cfg.mahatmyamBeats === 'number') paceConfig.mahatmyamBeats = cfg.mahatmyamBeats;
@@ -1222,7 +1230,7 @@ const renderer = (function() {
               var chA = paceConfig.sectionAnustubhBeats[String(section)];   // per-chapter setting, chapters 1–18
               var aB = ov ? ov.anustubhBeats
                           : (isGitaChapter(section) ? (typeof chA === 'number' ? chA : paceConfig.anustubhBeats)
-                                                    : OTHER_SECTIONS_ANUSTUBH_BEATS);
+                                                    : paceConfig.otherAnustubhBeats);
               var tB = ov ? ov.tristubhBeats : paceConfig.tristubhBeats;
               lineEndBeats = (pageData.meter === 'tristubh' ? tB : aB);
             }
@@ -1248,8 +1256,8 @@ const renderer = (function() {
     }
 
     // Pacer pāda times (practice session 12-13): rescale the glide of each listed
-    // pāda so that glide + pause equals the PACER_PADA_TIMES value. Runs after
-    // the last-śloka pause is set so a chapter's final pāda keeps its real pause.
+    // pāda to the chanters' line time (PACER_PADA_TIMES value minus the reference
+    // pause). The line-end pause is left exactly as the Settings made it.
     var pacerTimes = PACER_PADA_TIMES[dataLayer.getCurrentChapterId() + ':' + pageData.shlokaNum];
     if (pacerTimes && !pageData.isCloser) {
       var padaGroups = [];
@@ -1264,12 +1272,10 @@ const renderer = (function() {
         if (g.div.dataset.uvaca) return;               // speaker labels are never changed
         var total = pacerTimes[padaNo++];
         if (!(total > 0)) return;                      // null: pāda not measured
-        var glide = 0, pause = 0;
-        g.els.forEach(function (el) {
-          glide += parseFloat(el.dataset.beats) || 0;
-          if (el.dataset.lineEnd) pause = parseFloat(el.dataset.lineEndPauseBeats) || 0;
-        });
-        var f = glide > 0 ? (total - pause) / glide : 0;
+        var glide = 0;
+        g.els.forEach(function (el) { glide += parseFloat(el.dataset.beats) || 0; });
+        var refPause = pageData.meter === 'tristubh' ? PACER_REF_PAUSE.tristubh : PACER_REF_PAUSE.anustubh;
+        var f = glide > 0 ? (total - refPause) / glide : 0;
         if (!(f > 0.5 && f < 2)) return;               // ignore a value that would distort the line
         g.els.forEach(function (el) { el.dataset.beats = String((parseFloat(el.dataset.beats) || 0) * f); });
       });
