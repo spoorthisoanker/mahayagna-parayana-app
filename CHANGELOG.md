@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.29] - 2026-12-19
+
+### Changed
+- **Pointer matched to the chanters on more pādas** (practice recordings of 17 and 18 December 2026; where a śloka was chanted twice, the later recitation). As in 0.12.28, a recording sets only the time on the line; the line pause keeps its Settings value.
+  - **±0.30 s rule, chapters 1–18:** every pāda where the chanters were 0.30 seconds or more away from the pointer now takes the chanters' time. Chapter 12 also takes 11 near-misses (0.20–0.29 s) in ślokas 3, 9, 13, 15, 16, 17, 18 and 19. A last pāda takes the singing plus the chapter's normal breath, never a wait for the next śloka.
+  - **Waiting after the last pāda (69 ślokas):** where the chanters finished a śloka early and waited for the next one to appear, every pāda of the śloka now follows the voice and the last pāda ends with the normal breath. Chapters 2 (8, 29, 37, 44, 45, 55, 58, 65, 67, 70); 3 (14, 15, 37, 40); 4 (1, 9, 21, 26, 36); 6 (12, 13, 24, 34, 39, 42, 45); 8 (7); 10 (15, 29); 11 (15, 17, 25, 28, 29, 31, 32, 34, 36, 38, 39, 40, 43, 45, 46, 47, 48, 49, 55); 13 (19, 26, 28, 32, 33); 14 (8, 16, 21, 22, 23); 16 (21, 22); 17 (10, 19, 22); 18 (8, 38, 43, 54, 60, 75).
+  - Where the newer recording covers a pāda already set from the 13 December recordings, the newer one is used (chapters 1, 3, 6 and 9).
+  - Left unchanged, to be tested by ear: pādas where the recording stops, restarts or is unclear (for example 2.18, 2.31, 3.26, 4.32–4.33, 6.18, 6.23, 8.4, 8.17, 8.18, 8.21, 11.23, 11.37).
+- Chapter times change by −9.5 s (chapter 11) to +0.8 s. QC report: `docs/qc/2026-12-19/QC_report.md`.
+
+### Not changed
+- Settings, pauses and BPMs, every other line, and all sections outside chapters 1–18. With the same settings, everything except the recorded pādas is identical to 0.12.28.
+
 ## [0.12.28] - 2026-12-16
 
 ### Changed
