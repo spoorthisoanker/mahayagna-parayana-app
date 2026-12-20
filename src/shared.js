@@ -1696,6 +1696,12 @@ const animator = (function() {
   function setChantConfig(cfg) {}
   let onSyllableChange = null; // callback: function(index, state) where state is 'active' or 'done'
   let onAutoAdvance = null; // callback: called when animation reaches end of page
+  // Hold slide (team 12-20): when the group lags, the operator arms a hold. The
+  // pointer finishes the slide and rests on its last syllable; the slide end
+  // (auto-advance) runs only when the operator releases the hold with ▶.
+  let holdAtEnd = false;   // armed: the next slide end waits
+  let holding = false;     // the slide ended while armed; waiting for releaseHold()
+  let onHoldChange = null; // callback: armed/holding changed (operator buttons)
 
   const pointer = document.getElementById('pointer');
   const btnPlay = document.getElementById('btn-play');
@@ -1710,6 +1716,8 @@ const animator = (function() {
   }
 
   function play() {
+    // Play while held at a slide end continues exactly as ▶ does.
+    if (holding) { releaseHold(); return; }
     isPlaying = true;
     if (btnPlay) btnPlay.disabled = true;
     if (btnPause) btnPause.disabled = false;
@@ -1748,6 +1756,33 @@ const animator = (function() {
     elementDurationMs = 0;
     frozenProgress = 0;
     hidePointer();
+    // A hold belongs to the slide it was set on: any page change or reset clears it.
+    if (holdAtEnd || holding) {
+      holdAtEnd = false;
+      holding = false;
+      if (onHoldChange) onHoldChange();
+    }
+  }
+
+  // Hold slide controls (see holdAtEnd above).
+  function setHoldAtEnd(on) {
+    holdAtEnd = !!on;
+    if (onHoldChange) onHoldChange();
+  }
+
+  // Release a held slide end: run exactly what the slide end would have run
+  // (hide the pointer, then auto-advance). Returns false when nothing is held.
+  function releaseHold() {
+    if (!holding) return false;
+    holding = false;
+    if (onHoldChange) onHoldChange();
+    hidePointer();
+    if (onAutoAdvance) {
+      timeoutId = setTimeout(function() {
+        onAutoAdvance();
+      }, 0);
+    }
+    return true;
   }
 
   function advance() {
@@ -1769,6 +1804,14 @@ const animator = (function() {
       isPlaying = false;
       if (btnPlay) btnPlay.disabled = false;
       if (btnPause) btnPause.disabled = true;
+      if (holdAtEnd) {
+        // Hold slide: the pointer stays on the last syllable; nothing advances
+        // until releaseHold().
+        holdAtEnd = false;
+        holding = true;
+        if (onHoldChange) onHoldChange();
+        return;
+      }
       hidePointer();
       // Auto-advance to next page — notify via callback
       if (onAutoAdvance) {
@@ -1992,6 +2035,10 @@ const animator = (function() {
     getBeatMs: getBeatMs,
     setChantConfig: setChantConfig,
     setOnSyllableChange: function(cb) { onSyllableChange = cb; },
-    setOnAutoAdvance: function(cb) { onAutoAdvance = cb; }
+    setOnAutoAdvance: function(cb) { onAutoAdvance = cb; },
+    setHoldAtEnd: setHoldAtEnd,
+    releaseHold: releaseHold,
+    getHold: function() { return { armed: holdAtEnd, holding: holding }; },
+    setOnHoldChange: function(cb) { onHoldChange = cb; }
   };
 })();

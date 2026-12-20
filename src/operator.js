@@ -445,6 +445,19 @@
     }
   }
 
+  // ▶ (next) button, team 12-20: move to the next slide AND start the pointer —
+  // the same as pressing Next then Play. Held at a slide end (Hold slide): continue
+  // exactly as that slide end would have (next slide, or the chapter-end flow).
+  async function nextSlideAndPlay() {
+    if (animator.releaseHold()) return;
+    var before = dataLayer.getCurrentChapterId() + ':' + currentPage;
+    await nextPage();
+    if (dataLayer.getCurrentChapterId() + ':' + currentPage === before) return; // nothing to move to
+    // A countdown or title flow already under way starts the pointer itself.
+    if (countdownActive || manualTitlePending) return;
+    playWithCountdown();
+  }
+
   // --- Restart Chapter ---
   function restartChapter() {
     showPage(0);
@@ -806,7 +819,17 @@
     sendToProjector('animation-reset');
   });
   document.getElementById('btn-restart-chapter').addEventListener('click', function() { restartChapter(); });
-  document.getElementById('btn-next').addEventListener('click', function() { nextPage(); });
+  document.getElementById('btn-next').addEventListener('click', function() { nextSlideAndPlay(); });
+  document.getElementById('btn-hold').addEventListener('click', function() {
+    var h = animator.getHold();
+    if (h.holding) return; // already waiting on the last syllable — ▶ continues
+    animator.setHoldAtEnd(!h.armed);
+  });
+  animator.setOnHoldChange(function() {
+    var h = animator.getHold();
+    document.getElementById('btn-hold').classList.toggle('armed', h.armed || h.holding);
+    document.getElementById('btn-next').classList.toggle('waiting', h.holding);
+  });
 
   chapterSelect.addEventListener('change', function() { loadChapter(chapterSelect.value, true); });
   shlokaSelect.addEventListener('change', function() {

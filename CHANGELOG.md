@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.12.30] - 2026-12-20
+
+### Changed
+- **▶ (next slide) now also starts the pointer** (team 12-20). It does what pressing Next and then Play did: in the middle of a chapter the next slide starts at once; on a chapter's last slide the next chapter opens and starts after its usual countdown. Pressed during a countdown, it moves the slide and the countdown starts the pointer as before.
+
+### Added
+- **"Hold slide" button** (between Restart and ▶), for when the group is lagging. Press it and the pointer finishes the current slide, then stays on its last syllable; nothing moves on, and ▶ glows gold. Press ▶ (or Play) when the group catches up: the app carries on exactly as if the slide had just ended (next slide, or on a chapter's last slide the 🙏 card, the gap and the countdown). Press Hold slide again before the slide ends to cancel. Each press covers one slide.
+
+### Not changed
+- Every pointer timing (checked star for star in all 26 sections against 0.12.29), settings, pauses and BPMs, the projector screen, keyboard shortcuts (→ still only moves the slide), countdowns, chapter gaps and the stops after chapters 9 and 18.
+
 ## [0.12.29] - 2026-12-19
 
 ### Changed
